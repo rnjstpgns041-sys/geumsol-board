@@ -1,0 +1,28 @@
+name: 사이트 데이터 올리기
+on:
+  push:
+    branches: [main]
+    paths: ['data/sync/**.json']
+  workflow_dispatch:
+    inputs:
+      file:
+        description: '올릴 파일 (예: data/sync/2026-11-30-clients.json)'
+        required: true
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: 바뀐 파일 올리기
+        env:
+          PICK: ${{ github.event.inputs.file }}
+        run: |
+          if [ -n "$PICK" ]; then
+            files="$PICK"
+          else
+            files=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'data/sync/*.json')
+          fi
+          echo "$files"
+          [ -z "$files" ] || python3 .github/scripts/sync.py $files
