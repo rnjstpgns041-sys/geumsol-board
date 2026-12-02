@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>순위 보고서</title>
+<style>
+:root{--bg:#f3f5f2;--card:#fff;--line:#dfe5dc;--fg:#17211b;--muted:#65736a;--accent:#1d6b48;--soft:#e2efe7;--bad:#b83a2e;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#171f1b;--line:#26312b;--fg:#e6ede8;--muted:#9aaba1;--accent:#5fc493;--soft:#1b3428;--bad:#f28b7f;--warn:#e8bf5c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+header a{color:var(--accent);text-decoration:none;font-size:14px}
+select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+h1.t{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:0 0 10px;color:var(--accent)}
+ul{margin:0;padding-left:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--soft);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px}
+.stat span{color:var(--muted);font-size:13px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--accent);font-weight:600}.down{color:var(--bad);font-weight:600}.mute{color:var(--muted)}
+input[type=search]{font:inherit;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:10px}
+p{margin:0 0 6px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>금솔 순위 보고서</h1>
+  <select id="pick" aria-label="날짜 고르기"></select>
+  <a href="./">순위판으로</a>
+</header>
+<main id="out"><div class="card"><p>불러오는 중이에요…</p></div></main>
+<script>
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function cellClass(v){
+  if(/^▲/.test(v))return 'up';
+  if(/^▼|빠짐/.test(v))return 'down';
+  if(v==='미노출'||v==='-')return 'mute';
+  return /^\d+$/.test(v)?'n':'';
+}
+function render(md){
+  const secs=[];let cur=null,title='';
+  for(const line of md.split('\n')){
+    if(line.startsWith('# ')){title=line.slice(2);continue;}
+    if(line.startsWith('## ')){cur={h:line.slice(3),lines:[]};secs.push(cur);continue;}
+    (cur||(cur={h:'',lines:[]},secs.push(cur),cur)).lines.push(line);
+  }
+  let html='';
+  for(const s of secs){
+    const L=s.lines.filter(l=>l.trim());
+    let body='';
+    if(s.h==='오늘 요약'){
+      body='<div class="stats">'+L.map(l=>{const m=l.replace(/^- /,'').split(': ');return `<div class="stat"><b>${esc(m[1]||'')}</b><span>${esc(m[0])}</span></div>`}).join('')+'</div>';
+    }else if(L[0]&&L[0].startsWith('|')){
+      const rows=L.filter(l=>!/^\|[-:| ]+\|$/.test(l)).map(l=>l.slice(1,-1).split('|').map(c=>c.trim()));
+      const head=rows.shift();
+      const big=rows.length>20;
+      body=(big?'<input type="search" placeholder="업체나 키워드로 찾기">':'')+'<div class="tw"><table><thead><tr>'+head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>'+
+        rows.map(r=>'<tr>'+r.map(c=>`<td class="${cellClass(c)}">${esc(c)}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>';
+    }else if(L.every(l=>l.startsWith('- '))&&L.length){
+      body='<ul>'+L.map(l=>`<li>${esc(l.slice(2))}</li>`).join('')+'</ul>';
+    }else body=L.map(l=>`<p>${esc(l)}</p>`).join('');
+    html+=`<section class="card">${s.h?`<h2>${esc(s.h)}</h2>`:''}${body}</section>`;
+  }
+  out.innerHTML=`<div class="card"><h1 class="t">${esc(title)}</h1></div>`+html;
+  out.querySelectorAll('input[type=search]').forEach(inp=>{
+    const rows=[...inp.parentNode.querySelectorAll('tbody tr')];
+    inp.oninput=()=>{const q=inp.value.trim();rows.forEach(r=>r.style.display=!q||r.textContent.includes(q)?'':'none');};
+  });
+}
+async function load(file){
+  out.innerHTML='<div class="card"><p>불러오는 중이에요…</p></div>';
+  try{render(await (await fetch('reports/'+file,{cache:'no-store'})).text());}
+  catch(e){out.innerHTML='<div class="card"><p>보고서를 불러오지 못했어요.</p></div>';}
+}
+(async()=>{
+  try{
+    const list=(await (await fetch('reports/index.json',{cache:'no-store'})).json()).sort((a,b)=>b.date.localeCompare(a.date));
+    pick.innerHTML=list.map(r=>`<option value="${esc(r.file)}">${esc(r.date)}</option>`).join('');
+    const want=new URLSearchParams(location.search).get('d');
+    const first=list.find(r=>r.date===want)||list[0];
+    if(!first){out.innerHTML='<div class="card"><p>아직 보고서가 없어요.</p></div>';return;}
+    pick.value=first.file;pick.onchange=()=>load(pick.value);load(first.file);
+  }catch(e){out.innerHTML='<div class="card"><p>보고서 목록을 불러오지 못했어요.</p></div>';}
+})();
+</script>
+</body>
+</html>
