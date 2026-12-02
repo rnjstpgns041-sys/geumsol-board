@@ -3,8 +3,8 @@
 # Claude sessions can't reach Supabase, so they commit a file here and this runs on GitHub.
 import json, os, sys, urllib.request
 
-URL = 'https://dvszdngnghmpilmxvefn.supabase.co'
-KEY = 'sb_publishable_t0CDzd9HWB6eVeOHkD2u2Q_Y8kiPLmi'  # public key, same as index.html
+URL = 'https://vuzmkesfympppxpfogsj.supabase.co'
+KEY = 'sb_publishable_xdXfzN9rtRgxNZZa1kksqQ_PcUkyZ62'  # public key, same as index.html
 HEAD = {'apikey': KEY, 'x-team-key': 'none',
         'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal'}
 DROP = {'clients': ['memo'], 'contracts': ['amount', 'memo']}  # never sent to the site
