@@ -21,7 +21,7 @@ button{height:46px;border:0;border-radius:12px;background:#17784a;color:#fff;fon
 <div id="msg"></div>
 </form>
 <script>
-var U="https://dvszdngnghmpilmxvefn.supabase.co",K="sb_publishable_t0CDzd9HWB6eVeOHkD2u2Q_Y8kiPLmi",TK="";
+var U="https://vuzmkesfympppxpfogsj.supabase.co",K="sb_publishable_xdXfzN9rtRgxNZZa1kksqQ_PcUkyZ62",TK="";
 async function sha(s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
 function H(x){var h={apikey:K,"x-team-key":TK};for(var k in x||{})h[k]=x[k];return h}
 async function call(p,o){var r=await fetch(U+p,o);if(!r.ok)throw new Error(r.status+" "+(await r.text()).slice(0,200));return r}
